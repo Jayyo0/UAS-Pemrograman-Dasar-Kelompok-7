@@ -215,59 +215,64 @@ async function cariMahasiswa(): Promise<void> {
 // 7. UPDATE - UBAH DATA MAHASISWA
 // ==========================================
 
+
 async function ubahMahasiswa(): Promise<void> {
   console.log("\n===== UBAH DATA MAHASISWA =====");
 
+  // Meminta NIM mahasiswa
   const nim = (await tanya("Masukkan NIM mahasiswa: ")).trim();
 
+  // Mencari mahasiswa berdasarkan NIM
   const mahasiswa = daftarMahasiswa.find(
     (data) => data.nim === nim
   );
 
+  // Memeriksa apakah mahasiswa ditemukan
   if (mahasiswa === undefined) {
     console.log("Mahasiswa tidak ditemukan.");
     return;
   }
 
-  console.log("Masukkan data baru.");
+  // Menampilkan pilihan data yang ingin diubah
+  console.log("\nPilih data yang ingin diubah:");
+  console.log("1. Nama mahasiswa");
+  console.log("2. Nilai Tugas");
+  console.log("3. Nilai UTS");
+  console.log("4. Nilai UAS");
+  console.log("0. Batal");
 
-  mahasiswa.nama = await inputNama();
-  mahasiswa.nilaiTugas = await inputNilai("Nilai Tugas");
-  mahasiswa.nilaiUTS = await inputNilai("Nilai UTS");
-  mahasiswa.nilaiUAS = await inputNilai("Nilai UAS");
+  const pilihan = (await tanya("Pilih menu: ")).trim();
+
+  // Memproses pilihan pengguna
+  switch (pilihan) {
+    case "1":
+      mahasiswa.nama = await inputNama();
+      break;
+
+    case "2":
+      mahasiswa.nilaiTugas = await inputNilai("Nilai Tugas");
+      break;
+
+    case "3":
+      mahasiswa.nilaiUTS = await inputNilai("Nilai UTS");
+      break;
+
+    case "4":
+      mahasiswa.nilaiUAS = await inputNilai("Nilai UAS");
+      break;
+
+    case "0":
+      console.log("Perubahan dibatalkan.");
+      return;
+
+    default:
+      console.log("Pilihan tidak valid.");
+      return;
+  }
 
   console.log("\nData mahasiswa berhasil diperbarui!");
 }
 
-// ==========================================
-// 8. DELETE - HAPUS MAHASISWA
-// ==========================================
-
-async function hapusMahasiswa(): Promise<void> {
-  console.log("\n===== HAPUS MAHASISWA =====");
-
-  const nim = (await tanya("Masukkan NIM mahasiswa: ")).trim();
-
-  const indeks = daftarMahasiswa.findIndex(
-    (mahasiswa) => mahasiswa.nim === nim
-  );
-
-  if (indeks === -1) {
-    console.log("Mahasiswa tidak ditemukan.");
-    return;
-  }
-
-  const konfirmasi = (await tanya("Yakin ingin menghapus data? (y/n): "))
-    .trim()
-    .toLowerCase();
-
-  if (konfirmasi === "y") {
-    daftarMahasiswa.splice(indeks, 1);
-    console.log("Data mahasiswa berhasil dihapus!");
-  } else {
-    console.log("Penghapusan dibatalkan.");
-  }
-}
 
 // ==========================================
 // 9. FILTER - FILTER MAHASISWA LULUS
