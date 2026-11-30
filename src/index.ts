@@ -35,6 +35,26 @@ function nilaiValid(nilai: number): boolean {
   return Number.isFinite(nilai) && nilai >= 0 && nilai <= 100;
 }
 
+// Fungsi untuk menghitung Nilai Akhir 
+function hitungNilaiAkhir(tugas: number, uts: number, uas: number): number {
+  return tugas * 0.3 + uts * 0.3 + uas * 0.4;
+}
+
+// Fungsi untuk menentukan Predikat/Grade 
+function tentukanPredikat(nilaiAkhir: number): string {
+  if (nilaiAkhir >= 85) {
+    return "A";
+  } else if (nilaiAkhir >= 75) {
+    return "B";
+  } else if (nilaiAkhir >= 65) {
+    return "C";
+  } else if (nilaiAkhir >= 50) {
+    return "D";
+  } else {
+    return "E";
+  }
+}
+
 async function inputNilai(label: string): Promise<number> {
   while (true) {
     const input = await tanya(`${label} (0-100): `);
@@ -294,8 +314,9 @@ async function menuUtama(): Promise<void> {
       default:
         console.log("Pilihan tidak valid. Silakan pilih menu 0 sampai 6.");
     }
+    }
   }
-}
+
 
 // 11. MENJALANKAN PROGRAM
 menuUtama()
@@ -306,3 +327,174 @@ menuUtama()
     console.error("Terjadi kesalahan:", error);
     rl.close();
   });
+
+// 6. FUNGSI SEARCH - CARI MAHASISWA (PENGEMBANGAN UTAMA: NIM + Nama + Nested If 3 Tingkat)
+async function cariMahasiswa(): Promise<void> {
+  console.log("\n===== CARI MAHASISWA =====");
+
+  if (daftarMahasiswa.length === 0) {
+    console.log("Belum ada data mahasiswa.");
+    return;
+  }
+
+  console.log("Pilih metode pencarian:");
+  console.log("1. Cari berdasarkan NIM (Detail & Evaluasi Kelulusan)");
+  console.log("2. Cari berdasarkan Kata Kunci Nama");
+  const metode = (await tanya("Pilihan (1/2): ")).trim();
+
+  if (metode === "1") {
+    const nim = (await tanya("Masukkan NIM yang dicari: ")).trim();
+
+    if (nim === "") {
+      console.log("NIM tidak boleh kosong.");
+      return;
+    }
+
+    // Menggunakan method find() 
+    const mahasiswa = daftarMahasiswa.find((m) => m.nim === nim);
+
+    if (!mahasiswa) {
+      console.log("Data mahasiswa tidak ditemukan.");
+      return;
+    }
+
+    const nilaiAkhir = hitungNilaiAkhir(
+      mahasiswa.nilaiTugas,
+      mahasiswa.nilaiUTS,
+      mahasiswa.nilaiUAS
+    );
+    const predikat = tentukanPredikat(nilaiAkhir);
+
+    console.log("\nData mahasiswa ditemukan.");
+
+    // NESTED IF 3 TINGKAT 
+    if (nilaiAkhir >= 70) {
+      if (mahasiswa.nilaiUAS >= 80) {
+        if (mahasiswa.nilaiTugas >= 75 && mahasiswa.nilaiUTS >= 75) {
+          console.log("Mahasiswa dinyatakan lulus dengan nilai UAS baik.");
+        } else {
+          console.log("Mahasiswa dinyatakan lulus dengan nilai UAS baik, namun nilai harian perlu ditingkatkan.");
+        }
+      } else {
+        console.log("Mahasiswa dinyatakan lulus dengan nilai cukup.");
+      }
+    } else {
+      console.log("Mahasiswa dinyatakan tidak lulus.");
+    }
+
+    console.log(`NIM         : ${mahasiswa.nim}`);
+    console.log(`Nama        : ${mahasiswa.nama}`);
+    console.log(`Nilai Tugas : ${mahasiswa.nilaiTugas}`);
+    console.log(`Nilai UTS   : ${mahasiswa.nilaiUTS}`);
+    console.log(`Nilai UAS   : ${mahasiswa.nilaiUAS}`);
+    console.log(`Nilai Akhir : ${nilaiAkhir.toFixed(2)}`);
+    console.log(`Predikat    : ${predikat}`);
+  } else if (metode === "2") {
+    const keyword = (await tanya("Masukkan kata kunci nama: ")).trim().toLowerCase();
+
+    if (keyword === "") {
+      console.log("Kata kunci tidak boleh kosong.");
+      return;
+    }
+
+    // Menggunakan method filter() 
+    const hasilPencarian = daftarMahasiswa.filter((m) =>
+      m.nama.toLowerCase().includes(keyword)
+    );
+
+    if (hasilPencarian.length === 0) {
+      console.log(`Tidak ditemukan mahasiswa dengan kata kunci "${keyword}".`);
+      return;
+    }
+
+    console.log(`\nDitemukan ${hasilPencarian.length} data mahasiswa:`);
+    for (const m of hasilPencarian) {
+      const nilaiAkhir = hitungNilaiAkhir(m.nilaiTugas, m.nilaiUTS, m.nilaiUAS);
+      const predikat = tentukanPredikat(nilaiAkhir);
+      const status = nilaiAkhir >= 70 ? "Lulus" : "Tidak Lulus";
+
+      console.log("------------------------------------------");
+      console.log(`NIM         : ${m.nim}`);
+      console.log(`Nama        : ${m.nama}`);
+      console.log(`Nilai Akhir : ${nilaiAkhir.toFixed(2)} | Predikat: ${predikat} (${status})`);
+    }
+    console.log("------------------------------------------");
+  } else {
+    console.log("Pilihan tidak valid. Masukkan angka 1 atau 2.");
+  }
+}
+
+// 8. FUNGSI DELETE - HAPUS MAHASISWA (PENGEMBANGAN UTAMA: Preview Data + Konfirmasi Y/N + Opsi Reset)
+async function hapusMahasiswa(): Promise<void> {
+  console.log("\n===== HAPUS MAHASISWA =====");
+
+  if (daftarMahasiswa.length === 0) {
+    console.log("Belum ada data mahasiswa yang dapat dihapus.");
+    return;
+  }
+
+  console.log("Pilih opsi penghapusan:");
+  console.log("1. Hapus satu mahasiswa berdasarkan NIM");
+  console.log("2. Hapus seluruh data mahasiswa");
+  const opsi = (await tanya("Pilihan (1/2): ")).trim();
+
+  if (opsi === "1") {
+    const nim = (await tanya("Masukkan NIM mahasiswa yang akan dihapus: ")).trim();
+
+    if (nim === "") {
+      console.log("NIM tidak boleh kosong.");
+      return;
+    }
+
+    // Menggunakan method findIndex() 
+    const index = daftarMahasiswa.findIndex((m) => m.nim === nim);
+
+    if (index === -1) {
+      console.log("Data mahasiswa tidak ditemukan.");
+      return;
+    }
+
+    const target = daftarMahasiswa[index];
+    const nilaiAkhir = hitungNilaiAkhir(target.nilaiTugas, target.nilaiUTS, target.nilaiUAS);
+
+    // Pratinjau data sebelum konfirmasi hapus
+    console.log("\nData mahasiswa yang akan dihapus:");
+    console.log("------------------------------------------");
+    console.log(`NIM         : ${target.nim}`);
+    console.log(`Nama        : ${target.nama}`);
+    console.log(`Nilai Akhir : ${nilaiAkhir.toFixed(2)} (Predikat: ${tentukanPredikat(nilaiAkhir)})`);
+    console.log("------------------------------------------");
+
+    const konfirmasi = (
+      await tanya(`Yakin ingin menghapus data ${target.nama}? (y/n): `)
+    )
+      .trim()
+      .toLowerCase();
+
+    if (konfirmasi !== "y") {
+      console.log("Penghapusan dibatalkan.");
+      return;
+    }
+
+    // Menggunakan method splice
+    daftarMahasiswa.splice(index, 1);
+    console.log("Data mahasiswa berhasil dihapus!");
+  } else if (opsi === "2") {
+    const konfirmasiMassal = (
+      await tanya(
+        `PERINGATAN: Seluruh (${daftarMahasiswa.length}) data mahasiswa akan dihapus. Ketik "HAPUS" untuk melanjutkan: `
+      )
+    ).trim();
+
+    if (konfirmasiMassal !== "HAPUS") {
+      console.log("Penghapusan dibatalkan.");
+      return;
+    }
+
+    daftarMahasiswa.splice(0, daftarMahasiswa.length);
+    console.log("Seluruh data mahasiswa berhasil dihapus!");
+  } else {
+    console.log("Pilihan tidak valid. Masukkan angka 1 atau 2.");
+  }
+}
+  
